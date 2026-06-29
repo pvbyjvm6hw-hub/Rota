@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Duty Rota Generator — for Dr. Christine (MJOW Pharmacy)</title>
+<meta name="theme-color" content="#2f53d6" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Duty Rota" />
+<meta name="mobile-web-app-capable" content="yes" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+<link rel="icon" href="./favicon-32.png" sizes="32x32" />
+<script src="./exceljs.min.js"></script>
+<style>
+  :root{
+    --ink:#19212e; --ink-soft:#566175; --line:#e4e8ef; --line-strong:#cfd6e2;
+    --paper:#fff; --bg:#f5f7fa; --accent:#2f53d6; --accent-ink:#1c357f;
+    --c-off:#9aa3b2; --c-off-bg:#f1f3f7; --c-lv:#7a3fb0; --c-lv-bg:#ece3fa;
+    --c-bad:#c2362f; --c-bad-bg:#fbe0de; --gold:#fff3d6; --gold-ink:#9a6a12;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{font-family:var(--sans);color:var(--ink);background:var(--bg);line-height:1.45;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1320px;margin:0 auto;padding:26px 20px 80px}
+  header.masthead{border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:20px}
+  .masthead .row1{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  .title-block h1{font-size:25px;letter-spacing:-.02em;margin:0;font-weight:680}
+  .title-block p{margin:4px 0 0;color:var(--ink-soft);font-size:13px;max-width:64ch}
+  .credit{margin-top:10px;font-size:12.5px;color:var(--ink-soft);display:flex;gap:8px 16px;flex-wrap:wrap}
+  .credit b{color:var(--ink)} .credit .ded{color:var(--accent-ink);font-weight:600}
+  .stamp{font-family:var(--mono);font-size:12px;color:var(--ink-soft);text-align:right;line-height:1.5;white-space:nowrap}
+  .stamp b{color:var(--ink)}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+  .card>h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-soft);margin:0 0 14px;font-weight:650;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .card>h2 .sub{font-weight:500;text-transform:none;letter-spacing:0;font-size:12px}
+  .controls{display:flex;gap:14px 18px;flex-wrap:wrap;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:11px;font-weight:600;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em}
+  select,input[type=number],input[type=text],input[type=date],input[type=time]{font-family:var(--sans);font-size:14px;color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;background:#fff}
+  input[type=date],input[type=time]{font-family:var(--mono);font-size:12.5px;padding:7px 8px}
+  input[type=number]{font-family:var(--mono)}
+  select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .btn{font-family:var(--sans);font-size:13.5px;font-weight:600;cursor:pointer;border:1px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:8px;padding:9px 16px;transition:.12s}
+  .btn:hover{background:#f7f9fc}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff} .btn.primary:hover{background:#2746b6}
+  .btn.ghost{background:transparent} .btn.small{padding:5px 11px;font-size:12.5px}
+  .btn.add{border-style:dashed;color:var(--accent-ink)}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn.x{padding:3px 9px;font-size:12px;color:var(--c-bad);border-color:#eccac7;line-height:1} .btn.x:hover{background:var(--c-bad-bg)}
+  .tbl-scroll{overflow-x:auto}
+  table.cfg{width:100%;border-collapse:collapse;font-size:13.5px;min-width:620px}
+  table.cfg th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);font-weight:650;padding:6px 7px;border-bottom:1px solid var(--line);vertical-align:bottom}
+  table.cfg td{padding:5px 7px;border-bottom:1px solid var(--line);vertical-align:middle}
+  table.cfg input[type=text]{width:100%;min-width:54px}
+  table.cfg input.code{width:54px;text-transform:uppercase;text-align:center;font-family:var(--mono);font-weight:600}
+  table.cfg input.num{width:58px} table.cfg input[type=time]{width:90px} table.cfg input[type=date]{width:138px}
+  .hrs{font-family:var(--mono);font-size:12px;color:var(--ink-soft);white-space:nowrap}
+  .chk{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+  .nightgrid{display:flex;gap:14px 18px;flex-wrap:wrap;align-items:flex-end;margin-top:6px}
+  .banner{border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:16px;border:1px solid}
+  .banner.warn{background:var(--c-bad-bg);border-color:#eeb6b1;color:#7c241e}
+  .banner.warn ul{margin:6px 0 0;padding-left:20px}
+  .banner.ok{background:#e6f5ec;border-color:#bfe3cc;color:#1f6b3d}
+  .legend{display:flex;gap:8px 12px;flex-wrap:wrap;margin-bottom:14px}
+  .lg{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-soft)}
+  .swatch{min-width:26px;height:17px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:700;padding:0 4px}
+  .grid-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  table.rota{border-collapse:collapse;font-family:var(--mono);font-size:12px;width:100%}
+  table.rota th,table.rota td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center}
+  table.rota thead th{position:sticky;top:0;background:#fbfcfe;z-index:3;padding:5px 0 4px;font-weight:600;color:var(--ink-soft);min-width:33px}
+  table.rota thead th .dow{display:block;font-size:9px;color:var(--ink-soft)}
+  table.rota thead th .dnum{display:block;font-size:13px;color:var(--ink);font-weight:680}
+  table.rota th.namecol,table.rota td.namecol{position:sticky;left:0;z-index:2;background:#fff;text-align:left;padding:0 10px;min-width:150px;font-family:var(--sans);font-size:12px;white-space:nowrap}
+  table.rota thead th.namecol{z-index:4;background:#fbfcfe}
+  table.rota td.namecol .nm{font-weight:680}
+  table.rota tbody td{padding:0;height:30px;cursor:pointer}
+  table.rota tbody td .cell{display:flex;align-items:center;justify-content:center;height:30px;font-weight:700;font-size:11px}
+  th.spc .dow,th.spc .dnum{color:var(--gold-ink)} th.spc{background:#fffaf0}
+  td.spc{box-shadow:inset 2px 0 0 #e6cd92, inset -2px 0 0 #e6cd92}
+  .cell.OFF{background:var(--c-off-bg);color:var(--c-off)} .cell.LV{background:var(--c-lv-bg);color:var(--c-lv)} .cell.NX{background:var(--c-bad-bg);color:var(--c-bad)}
+  table.rota tfoot td{font-family:var(--mono);font-size:11px;background:#fafbfd;color:var(--ink-soft);height:25px}
+  table.rota tfoot td.namecol{font-family:var(--sans);font-weight:600;color:var(--ink);font-size:11px}
+  table.sum{width:100%;border-collapse:collapse;font-size:13px}
+  table.sum th{text-align:right;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);font-weight:650;padding:7px 9px;border-bottom:2px solid var(--line-strong)}
+  table.sum th:first-child,table.sum td:first-child,table.sum th:last-child,table.sum td:last-child{text-align:left}
+  table.sum td{padding:7px 9px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12.5px}
+  table.sum td:first-child{font-family:var(--sans);font-weight:600}
+  table.sum td.mix{font-size:11px;color:var(--ink-soft)}
+  .delta-ok{color:#1f6b3d}.delta-warn{color:var(--c-bad);font-weight:680}.muted{color:var(--ink-soft)}
+  details.notes{margin-top:8px}
+  details.notes summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--accent-ink)}
+  details.notes div{font-size:13px;color:var(--ink-soft);padding:10px 2px 2px;max-width:92ch}
+  .hint{font-size:12px;color:var(--ink-soft);margin:10px 0 0}
+  @media print{
+    body{background:#fff}.no-print{display:none!important}.wrap{max-width:none;padding:0}
+    .card{border:none;padding:0;margin:0 0 12px;break-inside:avoid}.grid-scroll{overflow:visible;border:1px solid #bbb}
+    table.rota thead th,table.rota th.namecol,table.rota td.namecol{position:static}
+    header.masthead{margin-bottom:10px}.cell,td.namecol,td.spc{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="row1">
+      <div class="title-block">
+        <h1>Duty Rota Generator</h1>
+        <p>Shift times <b>rotate fairly</b> among all staff, and a <b>minimum rest</b> rule keeps a late finish from being followed by an early start. Every timing has its own colour; each person's name is colour&ndash;coded too. Add your own staff, Generate, then download a coloured Excel or PDF. Works offline &mdash; your data is saved on this device.</p>
+      </div>
+      <div class="stamp" id="stamp">&mdash;</div>
+    </div>
+    <div class="credit">
+      <span>Prepared by <b>Ahmed Fetouh</b></span>
+      <span class="ded">Made for Dr. Christine &mdash; &ldquo;MJOW Pharmacy Manager&rdquo;</span>
+      <span id="savedTag" style="font-family:var(--mono);font-size:11.5px;color:#1f6b3d"></span>
+    </div>
+  </header>
+
+  <section class="card no-print">
+    <h2>Month &amp; rules</h2>
+    <div class="controls">
+      <div class="field"><label for="month">Month</label><select id="month"></select></div>
+      <div class="field"><label for="year">Year</label><input type="number" id="year" min="2024" max="2100" value="2026" style="width:90px"></div>
+      <div class="field"><label for="target">Default hours / staff</label><input type="number" id="target" min="40" max="320" value="195" style="width:100px"></div>
+      <div class="field"><label for="minRest">Min rest between shifts (h)</label><input type="number" id="minRest" min="0" max="24" value="11" style="width:110px"></div>
+      <div class="field"><label for="maxRun">Max consecutive work days</label><input type="number" id="maxRun" min="1" max="14" value="4" style="width:110px"></div>
+      <div class="field"><label for="minDay">Min on day duty / day</label><input type="number" id="minDay" min="0" max="20" value="0" style="width:90px"></div>
+      <div class="field"><label for="specialDow">Special day</label>
+        <select id="specialDow" style="width:150px">
+          <option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option>
+          <option value="3">Wednesday</option><option value="4">Thursday</option><option value="5" selected>Friday</option>
+          <option value="6">Saturday</option><option value="-1">None</option>
+        </select>
+      </div>
+      <div class="field"><label>&nbsp;</label><div class="btn-row"><button class="btn primary" id="genBtn">Generate rota</button><button class="btn" id="shuffleBtn" title="Generate a different valid arrangement">&#x21bb; Shuffle</button></div></div>
+      <div class="field" style="margin-left:auto"><label>&nbsp;</label>
+        <div class="btn-row">
+          <button class="btn" id="xlsxBtn">Download Excel (colour)</button>
+          <button class="btn ghost" id="pdfBtn">Download PDF</button>
+          <button class="btn ghost" id="csvBtn">CSV</button>
+          <button class="btn ghost" id="exampleBtn">Load example</button>
+          <button class="btn ghost" id="resetBtn">Clear all</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card no-print">
+    <h2>Staff &amp; leave <span class="sub">&mdash; add/remove anyone &middot; who works nights &middot; individual hours or leave (timings rotate automatically)</span></h2>
+    <div class="tbl-scroll">
+      <table class="cfg">
+        <thead><tr>
+          <th style="width:26px">#</th><th>Name</th><th style="width:110px">Role / group</th>
+          <th style="width:60px">Nights?</th><th style="width:90px">Hours goal</th><th style="width:64px">Joker</th>
+          <th style="width:144px">Leave from</th><th style="width:144px">Leave to</th><th style="width:34px"></th>
+        </tr></thead>
+        <tbody id="staffBody"></tbody>
+      </table>
+    </div>
+    <div class="btn-row" style="margin-top:12px"><button class="btn add small" data-add="staff">+ Add staff</button></div>
+  </section>
+
+  <section class="card no-print">
+    <h2>Shift windows &amp; rules <span class="sub">&mdash; the day-shift timings that rotate among staff; edit times freely, hours auto-calculate</span></h2>
+    <div class="grid2">
+      <div>
+        <h3 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:0 0 8px">Day windows (rotating pool)</h3>
+        <div class="tbl-scroll"><table class="cfg" style="min-width:0">
+          <thead><tr><th style="width:54px">Code</th><th>Start</th><th>End</th><th>Hrs</th><th style="width:34px"></th></tr></thead>
+          <tbody id="winBody"></tbody>
+        </table></div>
+        <div class="btn-row" style="margin-top:10px"><button class="btn add small" data-add="win">+ Add window</button></div>
+        <p class="hint">Each day, the staff on duty are spread across these windows and rotated so everyone gets a fair mix. The rest rule blocks any window that starts too soon after the previous day&rsquo;s finish.</p>
+      </div>
+      <div>
+        <h3 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:0 0 8px">Special&ndash;day shifts</h3>
+        <div class="tbl-scroll"><table class="cfg" style="min-width:0">
+          <thead><tr><th style="width:54px">Code</th><th>Label</th><th>Start</th><th>End</th><th>Hrs</th><th style="width:62px">Per day</th><th style="width:34px"></th></tr></thead>
+          <tbody id="specBody"></tbody>
+        </table></div>
+        <div class="btn-row" style="margin-top:10px"><button class="btn add small" data-add="spec">+ Add special shift</button></div>
+        <p class="hint">Replace day duties on the special weekday. Default: 1 morning + 2 evening.</p>
+      </div>
+    </div>
+    <h3 style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:18px 0 0">Night shift &amp; rules</h3>
+    <div class="nightgrid" id="nightBox"></div>
+    <p class="hint">Only staff with <b>Nights?</b> ticked do nights. Consecutive blocks capped at the max, with rest days locked around each block.</p>
+  </section>
+
+  <div id="warnArea"></div>
+
+  <section class="card" id="rotaCard" style="display:none">
+    <h2 id="rotaTitle">Rota</h2>
+    <div class="legend" id="legend"></div>
+    <div class="grid-scroll"><table class="rota" id="rotaTable"></table></div>
+    <p class="hint no-print">Tip: click any cell to cycle its shift, or press <b>Shuffle</b> for a different valid arrangement. Totals update live.</p>
+  </section>
+
+  <section class="card" id="sumCard" style="display:none">
+    <h2>Per&ndash;staff summary</h2>
+    <table class="sum" id="sumTable"></table>
+    <details class="notes no-print">
+      <summary>How the rota is built — rules &amp; notes</summary>
+      <div>Day-shift timings rotate among staff and are balanced so each person gets a fair share of early/late starts (see the <b>mix</b> column). A minimum rest gap is enforced between consecutive shifts, so a late finish is never followed by an early start. Hours aim for each goal (&Delta; shown); mixing 12&ndash;hour days with 9&ndash;hour nights means landing is within a few hours — carry small &Delta; to next month. Night&ndash;eligible staff share nights evenly in consecutive blocks with rest days locked around each block. On the special day only the special&ndash;day shifts run. Green banner = all rules met; red <b>NX</b> flags anything needing a manual fix.</div>
+    </details>
+  </section>
+</div>
+<script>
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const PALETTE=[{bg:"#E8F0FF",fg:"#1F4FB5"},{bg:"#FCE8CF",fg:"#8A4F08"},{bg:"#D6F0EC",fg:"#0C6F67"},{bg:"#E3F4DD",fg:"#357A2A"},{bg:"#FBE0E9",fg:"#A83358"},{bg:"#DBEFFA",fg:"#13658C"},{bg:"#EEF3D6",fg:"#5F6B1F"},{bg:"#FBE0F0",fg:"#A8327F"},{bg:"#E2E8F5",fg:"#3E5170"},{bg:"#F3E7D6",fg:"#8A5A2A"}];
+const IDPAL=[{bg:"#FDE2E4",fg:"#B23A48"},{bg:"#E2ECF9",fg:"#2C5AA0"},{bg:"#E4F2E4",fg:"#2F7D32"},{bg:"#FBEAD2",fg:"#9A6212"},{bg:"#EFE2F7",fg:"#6A3DA0"},{bg:"#D9F0F2",fg:"#0E6E78"},{bg:"#F7E2EF",fg:"#9C3578"},{bg:"#E8EAD6",fg:"#5E6B1E"},{bg:"#E2E8F0",fg:"#3B4A66"},{bg:"#F3E6D2",fg:"#8A5A2A"},{bg:"#DCEFE0",fg:"#2E7D5B"},{bg:"#F0E6E0",fg:"#7A5230"}];
+const NIGHT={bg:"#E0E1F2",fg:"#2C2F6B"},OFFC={bg:"#F1F3F7",fg:"#9AA3B2"},LVC={bg:"#ECE3FA",fg:"#7A3FB0"},NXC={bg:"#FBE0DE",fg:"#C2362F"};
+
+function defaultConfig(){
+  return {
+    staff:[],
+    dayWindows:[
+      {code:"07",start:"07:00",end:"19:00"},
+      {code:"08",start:"08:00",end:"20:00"},
+      {code:"09",start:"09:00",end:"21:00"},
+      {code:"10",start:"10:00",end:"22:00"},
+    ],
+    special:[
+      {code:"M",label:"Morning",start:"07:00",end:"16:00",count:1},
+      {code:"E",label:"Evening",start:"14:00",end:"23:00",count:2},
+    ],
+    night:{code:"N",label:"Night",start:"22:00",end:"07:00",perNight:1,maxConsec:5,offBefore:1,offAfter:2,onSpecial:true},
+    minDay:0, minRest:11, maxConsecDays:4,
+  };
+}
+function exampleConfig(){const c=defaultConfig();c.staff=[
+  {name:"Staff 1",role:"Day team", nights:false,target:"",joker:false,leaveFrom:"",leaveTo:""},
+  {name:"Staff 2",role:"Day team", nights:false,target:"",joker:false,leaveFrom:"",leaveTo:""},
+  {name:"Staff 3",role:"Night rota",nights:true, target:"",joker:false,leaveFrom:"",leaveTo:""},
+  {name:"Staff 4",role:"Night rota",nights:true, target:"",joker:false,leaveFrom:"",leaveTo:""},
+  {name:"Staff 5",role:"Night rota",nights:true, target:"",joker:false,leaveFrom:"",leaveTo:""},
+  {name:"Staff 6",role:"Night rota",nights:true, target:"",joker:false,leaveFrom:"",leaveTo:""},
+  {name:"Staff 7",role:"Night rota",nights:true, target:"",joker:false,leaveFrom:"",leaveTo:""},
+  {name:"Staff 8",role:"Night rota",nights:true, target:"",joker:false,leaveFrom:"",leaveTo:""},
+  {name:"Staff 9",role:"Night rota",nights:true, target:"",joker:false,leaveFrom:"",leaveTo:""},
+];return c;}
+const LS_KEY="mjowRotaState_v1";
+function gatherControls(){const g=id=>{const e=document.getElementById(id);return e?e.value:"";};
+  return {month:g("month"),year:g("year"),target:g("target"),minRest:g("minRest"),maxRun:g("maxRun"),minDay:g("minDay"),specialDow:g("specialDow")};}
+function applyControls(c){if(!c)return;const s=(id,v)=>{const e=document.getElementById(id);if(e&&v!==undefined&&v!=="")e.value=v;};
+  s("month",c.month);s("year",c.year);s("target",c.target);s("minRest",c.minRest);s("maxRun",c.maxRun);s("minDay",c.minDay);s("specialDow",c.specialDow);}
+function saveState(){try{localStorage.setItem(LS_KEY,JSON.stringify({config:CONFIG,controls:gatherControls()}));flashSaved();}catch(e){}}
+function loadState(){try{const r=localStorage.getItem(LS_KEY);if(r)return JSON.parse(r);}catch(e){}return null;}
+let _svT;function flashSaved(){const el=document.getElementById("savedTag");if(!el)return;el.textContent="\u2713 Saved on this device";clearTimeout(_svT);_svT=setTimeout(()=>{if(el)el.textContent="";},1600);}
+function showEmptyState(){
+  var rc=document.getElementById("rotaCard"),sc=document.getElementById("sumCard");
+  if(rc)rc.style.display="none"; if(sc)sc.style.display="none";
+  document.getElementById("warnArea").innerHTML='<div class="banner ok" style="background:#eef2fb;border-color:#cdd9f3;color:#1c357f">Welcome \u2014 your data stays on this device. Add your staff above (or tap <b>Load example</b> to see a sample), set your shift windows &amp; rules, then tap <b>Generate rota</b>.</div>';
+}
+let CONFIG=defaultConfig(); let STATE=null;
+
+const daysInMonth=(y,m)=>new Date(y,m+1,0).getDate();
+function pmin(t){const a=String(t).split(":");return (+a[0])*60+(+(a[1]||0));}
+function durOf(s,e){let d=pmin(e)-pmin(s);if(d<=0)d+=1440;return d;}
+function hoursOf(s,e){return Math.round(durOf(s,e)/60*100)/100;}
+function rotate(a,k){const n=a.length;if(!n)return a.slice();k=((k%n)+n)%n;return a.slice(k).concat(a.slice(0,k));}
+function distribute(total,n){if(n<=0)return[];const b=Math.floor(total/n);const a=new Array(n).fill(b);let r=total-b*n;for(let k=0;k<r;k++)a[Math.floor(k*n/r)]++;return a;}
+function isoDay(iso,y,m){if(!iso)return null;const[yy,mm,dd]=iso.split("-").map(Number);return(yy===y&&mm-1===m)?dd:null;}
+const initials=n=>n.trim().split(/\s+/).map(w=>w[0]).join("").slice(0,3).toUpperCase()||"?";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function buildRota(cfg,y,m,target,specialDow,minDay,minRestH,seed){
+  seed=parseInt(seed)||0;
+  const dim=daysInMonth(y,m);
+  const days=[];for(let d=1;d<=dim;d++){const wd=new Date(y,m,d).getDay();days.push({d,wd,special:specialDow>=0&&wd===specialDow});}
+  const staff=cfg.staff.map(s=>({...s}));const S=staff.length;
+  const sched=staff.map(()=>new Array(dim).fill(""));const warnings=[];const off=y*12+m+seed;
+  const minRest=(parseFloat(minRestH)||0)*60;
+  const maxDays=Math.max(1,parseInt(cfg.maxConsecDays)||4);
+  const nt=cfg.night,ncode=nt.code.toUpperCase(),nhrs=hoursOf(nt.start,nt.end);
+  const perNight=Math.max(0,parseInt(nt.perNight)||0),maxC=Math.max(1,parseInt(nt.maxConsec)||1),offB=Math.max(0,parseInt(nt.offBefore)||0),offA=Math.max(0,parseInt(nt.offAfter)||0);
+  const specCodes=cfg.special.map(s=>s.code.toUpperCase());
+  const winCodes=cfg.dayWindows.map(w=>w.code.toUpperCase());
+  const meta={};
+  cfg.dayWindows.forEach(w=>meta[w.code.toUpperCase()]={s:pmin(w.start),du:durOf(w.start,w.end),h:hoursOf(w.start,w.end)});
+  cfg.special.forEach(s=>meta[s.code.toUpperCase()]={s:pmin(s.start),du:durOf(s.start,s.end),h:hoursOf(s.start,s.end)});
+  meta[ncode]={s:pmin(nt.start),du:durOf(nt.start,nt.end),h:nhrs};
+  const avgH=winCodes.length?winCodes.reduce((a,c)=>a+meta[c].h,0)/winCodes.length:12;
+  const targetOf=i=>{const t=parseInt(staff[i].target);return Number.isFinite(t)?t:target;};
+  const chours=c=>meta[c]?meta[c].h:0;
+  const committed=i=>sched[i].reduce((a,c)=>a+chours(c),0);
+  const workedRun=c=>winCodes.indexOf(c)>=0||specCodes.indexOf(c)>=0||c===ncode||c==="DAY";
+  const wouldRun=(i,d)=>{let back=0,j=d-1;while(j>=0&&workedRun(sched[i][j])){back++;j--;}let fwd=0;j=d+1;while(j<dim&&workedRun(sched[i][j])){fwd++;j++;}return back+1+fwd;};
+
+  staff.forEach((s,i)=>{
+    if(s.joker){for(let d=0;d<dim;d++)sched[i][d]="JK";return;}
+    let a=isoDay(s.leaveFrom,y,m),b=isoDay(s.leaveTo,y,m);if(a&&!b)b=a;if(b&&!a)a=b;
+    if(a&&b){if(a>b){const t=a;a=b;b=t;}for(let d=a;d<=b;d++)sched[i][d-1]="LV";}
+  });
+
+  const nightCount=new Array(dim).fill(0),nightWho=Array.from({length:dim},()=>[]);
+  const elig=staff.map((s,i)=>(s.nights&&!s.joker)?i:-1).filter(i=>i>=0);
+  if(perNight>0){
+    if(!elig.length){warnings.push("Nights required but no staff have \u201cNights?\u201d ticked \u2014 nights uncovered.");}
+    else{
+      const req=days.filter(x=>!x.special||nt.onSpecial).map(x=>x.d);
+      const segs=[];let cur=[];req.forEach(v=>{if(cur.length&&v!==cur[cur.length-1]+1){segs.push(cur);cur=[];}cur.push(v);});if(cur.length)segs.push(cur);
+      const pool=rotate(elig.slice(),off%elig.length);let pi=0;const nxt=()=>pi<pool.length?pool[pi++]:-1;let ran=false;
+      for(let lane=0;lane<perNight;lane++)for(const seg of segs){
+        const L=seg.length,nB=Math.ceil(L/maxC),sizes=distribute(L,nB);let c=0;
+        for(const sz of sizes){const p=nxt(),block=seg.slice(c,c+sz);c+=sz;if(p<0){ran=true;continue;}
+          const sd=block[0],ed=block[block.length-1];
+          for(const d of block){if(sched[p][d-1]!=="LV"){sched[p][d-1]=ncode;nightCount[d-1]++;nightWho[d-1].push(p);}}
+          for(let k=1;k<=offB;k++){const dd=sd-k;if(dd>=1&&sched[p][dd-1]==="")sched[p][dd-1]="OFF";}
+          for(let k=1;k<=offA;k++){const dd=ed+k;if(dd<=dim&&sched[p][dd-1]==="")sched[p][dd-1]="OFF";}}
+      }
+      if(ran)warnings.push("Not enough night\u2011eligible staff to cover "+perNight+"/night within the "+maxC+"\u2011night cap. Uncovered nights show red.");
+      const unc=[];for(let d=1;d<=dim;d++)if((!days[d-1].special||nt.onSpecial)&&nightCount[d-1]<perNight)unc.push(d);
+      if(unc.length&&!ran)warnings.push("Nights short of cover: "+unc.join(", "));
+    }
+  }
+
+  function place(dnum,count,codeFn,ctr,cap){if(count<=0)return;const di=dnum-1;let free=[];
+    for(let i=0;i<S;i++)if(sched[i][di]==="")free.push(i);
+    if(cap)free=free.filter(i=>wouldRun(i,di)<=maxDays);
+    free.sort((a,b)=>ctr[a]!==ctr[b]?ctr[a]-ctr[b]:(committed(a)!==committed(b)?committed(a)-committed(b):((a+off)%S)-((b+off)%S)));
+    if(free.length<count)warnings.push("Day "+dnum+": only "+free.length+" free, needed "+count+".");
+    for(let k=0;k<count&&k<free.length;k++){const i=free[k];sched[i][di]=codeFn(i);ctr[i]++;}}
+
+  const specCtr=new Array(S).fill(0);
+  days.forEach(x=>{if(x.special)cfg.special.forEach((sh,j)=>place(x.d,parseInt(sh.count)||0,()=>specCodes[j],specCtr));});
+
+  const dayCtr=new Array(S).fill(0);
+  const normalDays=days.filter(x=>!x.special).map(x=>x.d);
+  const md=Math.max(0,parseInt(minDay)||0);
+  normalDays.forEach(dn=>place(dn,md,()=>"DAY",dayCtr,true));
+
+  const need=new Array(S).fill(0);
+  for(let i=0;i<S;i++)need[i]=staff[i].joker?0:Math.max(0,Math.round((targetOf(i)-committed(i))/avgH));
+  const total=need.reduce((a,b)=>a+b,0);
+  const per=distribute(total,normalDays.length||1);
+  const tgt=new Array(dim).fill(0);normalDays.forEach((dn,idx)=>tgt[dn-1]=per[idx]);
+  const rem=need.slice();const prevW=new Array(S).fill(false),streak=new Array(S).fill(0),offstk=new Array(S).fill(0);
+  const isWork=c=>c===ncode||specCodes.indexOf(c)>=0||winCodes.indexOf(c)>=0||c==="DAY";
+  for(let d=1;d<=dim;d++){const di=d-1;
+    if(!days[di].special){const t=tgt[di];const e2=[];for(let i=0;i<S;i++)if(sched[i][di]===""&&rem[i]>0&&wouldRun(i,di)<=maxDays)e2.push(i);
+      const score=i=>{let s=rem[i]*10;if(prevW[i]&&streak[i]<maxDays-1)s+=5;if(prevW[i]&&streak[i]>=maxDays-1)s-=6;if(!prevW[i]&&offstk[i]>=2)s+=4;if(!prevW[i]&&offstk[i]<2)s-=3;return s+((i*7+d*13+off+seed*1009)%7)*0.45;};
+      e2.sort((a,b)=>score(b)-score(a));
+      for(let k=0;k<Math.min(t,e2.length);k++){const i=e2[k];sched[i][di]="DAY";rem[i]--;}}
+    for(let i=0;i<S;i++){const w=isWork(sched[i][di]);if(w){streak[i]=prevW[i]?streak[i]+1:1;offstk[i]=0;prevW[i]=true;}else{offstk[i]++;streak[i]=0;prevW[i]=false;}}
+  }
+  for(let i=0;i<S;i++){let d=1;while(d<=dim&&rem[i]>0){const di=d-1;if(!days[di].special&&sched[i][di]===""&&wouldRun(i,di)<=maxDays){sched[i][di]="DAY";rem[i]--;}d++;}}
+
+  // rotating window assignment with turnaround + fairness + spread
+  const pcount=staff.map(()=>{const o={};winCodes.forEach(c=>o[c]=0);return o;});
+  let turnFlags=0;
+  const endPrev=(i,d)=>{if(d-1<0)return null;const c=sched[i][d-1];if(meta[c]&&(winCodes.indexOf(c)>=0||specCodes.indexOf(c)>=0||c===ncode))return meta[c].s+meta[c].du;return null;};
+  const nextSpec=(i,d)=>{if(d+1>=dim)return null;const c=sched[i][d+1];return specCodes.indexOf(c)>=0?meta[c].s:null;};
+  if(winCodes.length){
+    for(let d=0;d<dim;d++){
+      const workers=[];for(let i=0;i<S;i++)if(sched[i][d]==="DAY")workers.push(i);
+      const allowed={};
+      workers.forEach(i=>{const pe=endPrev(i,d),ns=nextSpec(i,d);const lo=pe!==null?pe-1440+minRest:-1e9;const hi=ns!==null?1440+ns-minRest:1e9;
+        allowed[i]=winCodes.filter(c=>{const M=meta[c];return M.s>=lo&&(M.s+M.du)<=hi;});});
+      const dcount={};winCodes.forEach(c=>dcount[c]=0);
+      workers.sort((a,b)=>allowed[a].length-allowed[b].length);
+      workers.forEach(i=>{
+        const cand=allowed[i];
+        if(!cand.length){sched[i][d]="OFF";turnFlags++;return;}
+        let best=cand[0],bs=Infinity;
+        cand.forEach(c=>{const sc=pcount[i][c]*1000+dcount[c]*10+((winCodes.indexOf(c)+i+off)%winCodes.length);if(sc<bs){bs=sc;best=c;}});
+        sched[i][d]=best;pcount[i][best]++;dcount[best]++;
+      });
+    }
+    // repair: recover hours lost to inserted rest days on feasible OFF days
+    const feasible=(i,d)=>{const pe=endPrev(i,d);let ns=null;if(d+1<dim){const c2=sched[i][d+1];if(winCodes.indexOf(c2)>=0||specCodes.indexOf(c2)>=0||c2===ncode)ns=meta[c2].s;}
+      const lo=pe!==null?pe-1440+minRest:-1e9,hi=ns!==null?1440+ns-minRest:1e9;
+      const ok=winCodes.filter(c=>{const M=meta[c];return M.s>=lo&&(M.s+M.du)<=hi;});if(!ok.length)return null;
+      const dcd={};winCodes.forEach(c=>dcd[c]=0);for(let k=0;k<S;k++)dcd[sched[k][d]]=(dcd[sched[k][d]]||0)+1;
+      let best=ok[0],bs=Infinity;ok.forEach(c=>{const sc=pcount[i][c]*1000+(dcd[c]||0)*10+((winCodes.indexOf(c)+i+off)%winCodes.length);if(sc<bs){bs=sc;best=c;}});return best;};
+    for(let i=0;i<S;i++){if(staff[i].joker)continue;let short=Math.round((targetOf(i)-committed(i))/avgH);let d=0;
+      while(short>0&&d<dim){if(sched[i][d]==="OFF"&&!days[d].special&&wouldRun(i,d)<=maxDays){const c=feasible(i,d);if(c){sched[i][d]=c;pcount[i][c]++;short--;}}d++;}}
+  }
+  if(turnFlags)warnings.push(turnFlags+" shift(s) converted to rest to honour the "+minRestH+"h rest rule (a late finish can\u2019t precede an early start).");
+
+  for(let i=0;i<S;i++)for(let d=0;d<dim;d++)if(sched[i][d]==="")sched[i][d]="OFF";
+
+  return {y,m,dim,days,staff,sched,warnings,ncode,nhrs,specCodes,winCodes,meta,nightWho,nightCount,perNight,specialDow,minRest,maxDays,seed,target,minDay:md,targetOf,chours,pcount};
+}
+function summarise(st){
+  return st.staff.map((s,i)=>{
+    const row=st.sched[i];let hours=0,day=0,night=0,spc=0,offc=0,lv=0;
+    for(const c of row){hours+=st.chours(c);if(st.winCodes.indexOf(c)>=0)day++;else if(c===st.ncode)night++;else if(st.specCodes.indexOf(c)>=0)spc++;else if(c==="OFF")offc++;else if(c==="LV"||c==="JK")lv++;}
+    let L=0,r=0;for(const c of row){if(c==="OFF"||c==="LV"||c==="JK"){r++;L=Math.max(L,r);}else r=0;}
+    let wr=0,cr=0;const wset=new Set([...st.winCodes,...st.specCodes,st.ncode]);for(const c of row){if(wset.has(c)){cr++;wr=Math.max(wr,cr);}else cr=0;}
+    const mix={};st.winCodes.forEach(c=>mix[c]=row.filter(x=>x===c).length);
+    return {name:s.name,role:s.role,nights:s.nights,hours,day,night,spc,off:offc,lv,longest:L,run:wr,target:st.targetOf(i),mix};
+  });
+}
+function buildColor(st){const map={};let p=0;st.winCodes.forEach(c=>{map[c]=PALETTE[p++%PALETTE.length];});map[st.ncode]=NIGHT;st.specCodes.forEach(c=>{if(!(c in map))map[c]=PALETTE[p++%PALETTE.length];});return map;}
+function colorOf(st,cmap,code){if(code==="OFF")return OFFC;if(code==="LV"||code==="JK")return LVC;if(code==="NX")return NXC;return cmap[code]||OFFC;}
+const idColor=i=>IDPAL[i%IDPAL.length];
+
+function render(st){
+  STATE=st;const cmap=buildColor(st);st._cmap=cmap;
+  document.getElementById("rotaTitle").textContent="Rota \u2014 "+MONTHS[st.m]+" "+st.y+(st.seed>0?"  \u00b7  option #"+(st.seed+1):"");
+  document.getElementById("rotaCard").style.display="block";
+  document.getElementById("sumCard").style.display="block";
+
+  const wa=document.getElementById("warnArea");
+  wa.innerHTML=st.warnings.length
+    ?'<div class="banner warn"><b>Heads up \u2014 '+st.warnings.length+' item(s) to review:</b><ul>'+st.warnings.map(w=>"<li>"+esc(w)+"</li>").join("")+"</ul></div>"
+    :'<div class="banner ok">All rules satisfied \u2014 timings rotate fairly and the minimum-rest turnaround is respected (no late finish before an early start).</div>';
+
+  // legend
+  const leg=[];
+  st.winCodes.forEach((c,j)=>{const col=cmap[c];const w=CONFIG.dayWindows[j];leg.push('<span class="lg"><span class="swatch" style="background:'+col.bg+';color:'+col.fg+'">'+esc(c)+'</span>'+esc(w.start+"\u2013"+w.end)+" ("+st.meta[c].h+"h)</span>");});
+  leg.push('<span class="lg"><span class="swatch" style="background:'+NIGHT.bg+';color:'+NIGHT.fg+'">'+esc(st.ncode)+'</span>'+esc(CONFIG.night.start+"\u2013"+CONFIG.night.end)+" ("+st.nhrs+"h)</span>");
+  st.specCodes.forEach((c,j)=>{const col=cmap[c];const sh=CONFIG.special[j];leg.push('<span class="lg"><span class="swatch" style="background:'+col.bg+';color:'+col.fg+'">'+esc(c)+'</span>'+esc(sh.label+" "+sh.start+"\u2013"+sh.end)+"</span>");});
+  leg.push('<span class="lg"><span class="swatch" style="background:'+OFFC.bg+';color:'+OFFC.fg+'">\u00b7</span>Off</span>');
+  leg.push('<span class="lg"><span class="swatch" style="background:'+LVC.bg+';color:'+LVC.fg+'">LV</span>Leave</span>');
+  document.getElementById("legend").innerHTML=leg.join("");
+
+  // grid
+  let h="<thead><tr><th class='namecol'>Staff</th>";
+  st.days.forEach(x=>{h+='<th class="'+(x.special?"spc":"")+'"><span class="dow">'+DOW[x.wd]+'</span><span class="dnum">'+x.d+'</span></th>';});
+  h+="</tr></thead><tbody>";
+  st.staff.forEach((s,i)=>{
+    const idc=idColor(i);
+    h+='<tr><td class="namecol" style="background:'+idc.bg+';border-left:3px solid '+idc.fg+'"><span class="nm" style="color:'+idc.fg+'">'+esc(s.name)+'</span></td>';
+    st.sched[i].forEach((code,d)=>{
+      const sp=st.days[d].special;const show=code==="JK"?"LV":code;
+      let style="",cls="";
+      if(code==="OFF")cls="OFF";else if(code==="LV"||code==="JK")cls="LV";
+      else{const col=colorOf(st,cmap,code);style="background:"+col.bg+";color:"+col.fg;}
+      h+='<td data-i="'+i+'" data-d="'+d+'" class="'+(sp?"spc":"")+'"><span class="cell '+cls+'" style="'+style+'">'+(show==="OFF"?"\u00b7":esc(show))+'</span></td>';
+    });
+    h+="</tr>";
+  });
+  h+="</tbody><tfoot>";
+  h+="<tr><td class='namecol'>Night cover</td>";
+  st.days.forEach((x,d)=>{const need=(!x.special||CONFIG.night.onSpecial)?st.perNight:0;let txt="\u2014",bad=false;
+    if(need>0){const who=st.nightWho[d];if(who.length>=need){txt=st.perNight===1?initials(st.staff[who[0]].name):String(who.length);}else{txt="NX";bad=true;}}
+    h+='<td class="'+(x.special?"spc":"")+'" style="'+(bad?"color:var(--c-bad);font-weight:700;background:"+NXC.bg:(need>0?"background:"+NIGHT.bg+";color:"+NIGHT.fg:""))+'">'+txt+'</td>';});
+  h+="</tr><tr><td class='namecol'>On day duty</td>";
+  st.days.forEach((x,d)=>{let c=0;for(let i=0;i<st.staff.length;i++)if(st.winCodes.indexOf(st.sched[i][d])>=0)c++;h+='<td class="'+(x.special?"spc":"")+'">'+(x.special?"\u2013":c)+'</td>';});
+  h+="</tr></tfoot>";
+  document.getElementById("rotaTable").innerHTML=h;
+
+  // summary
+  const sum=summarise(st);
+  let sh="<thead><tr><th>Staff</th><th>Goal</th><th>Hours</th><th>\u0394</th><th>Day</th><th>Night</th><th>Special</th><th>Off</th><th>Leave</th><th>Longest off</th><th>Streak</th><th>Day&ndash;shift mix</th></tr></thead><tbody>";
+  sum.forEach((r,i)=>{const dl=r.hours-r.target;const cls=Math.abs(dl)<=9?"delta-ok":"delta-warn";const idc=idColor(i);
+    const mix=st.winCodes.map(c=>r.mix[c]?esc(c)+"\u00d7"+r.mix[c]:null).filter(Boolean).join("  ");
+    const streakBad=r.run>st.maxDays&&!r.nights;
+    sh+='<tr><td><span style="color:'+idc.fg+'">\u25cf</span> '+esc(r.name)+'</td><td class="muted">'+r.target+'h</td><td>'+r.hours+'h</td><td class="'+cls+'">'+(dl>0?"+":"")+dl+'h</td><td>'+r.day+'</td><td>'+(r.nights?r.night:'<span class=muted>\u2014</span>')+'</td><td>'+r.spc+'</td><td>'+r.off+'</td><td>'+(r.lv||'<span class=muted>0</span>')+'</td><td>'+r.longest+'d</td><td'+(streakBad?' class="delta-warn"':'')+'>'+r.run+'d</td><td class="mix">'+mix+'</td></tr>';});
+  const tot=sum.reduce((a,r)=>({h:a.h+r.hours,n:a.n+r.night,s:a.s+r.spc}),{h:0,n:0,s:0});
+  sh+='</tbody><tfoot><tr><td style="font-weight:700;border-top:2px solid var(--line-strong)">Team total</td><td style="border-top:2px solid var(--line-strong)"></td><td style="border-top:2px solid var(--line-strong)">'+tot.h+'h</td><td style="border-top:2px solid var(--line-strong)"></td><td style="border-top:2px solid var(--line-strong)"></td><td style="border-top:2px solid var(--line-strong)">'+tot.n+'</td><td style="border-top:2px solid var(--line-strong)">'+tot.s+'</td><td colspan="5" style="border-top:2px solid var(--line-strong)"></td></tr></tfoot>';
+  document.getElementById("sumTable").innerHTML=sh;
+}
+// hand-edit: cycle a cell
+document.getElementById("rotaTable").addEventListener("click",function(e){
+  const td=e.target.closest("td[data-i]");if(!td||!STATE)return;
+  const i=+td.dataset.i,d=+td.dataset.d,s=STATE.staff[i];
+  const cyc=["OFF"].concat(STATE.winCodes).concat(s.nights?[STATE.ncode]:[]).concat(STATE.specCodes).concat(["LV"]);
+  let cur=STATE.sched[i][d];if(cur==="JK")cur="LV";if(cur==="NX")cur="OFF";
+  let idx=cyc.indexOf(cur);idx=idx<0?0:idx;
+  STATE.sched[i][d]=cyc[(idx+1)%cyc.length];
+  STATE.nightCount=new Array(STATE.dim).fill(0);STATE.nightWho=Array.from({length:STATE.dim},()=>[]);
+  for(let dd=0;dd<STATE.dim;dd++)for(let ii=0;ii<STATE.staff.length;ii++)if(STATE.sched[ii][dd]===STATE.ncode){STATE.nightCount[dd]++;STATE.nightWho[dd].push(ii);}
+  render(STATE);
+});
+
+// ---------- config UI ----------
+function renderStaff(){
+  document.getElementById("staffBody").innerHTML=CONFIG.staff.map(function(s,i){const idc=IDPAL[i%IDPAL.length];return ''+
+    '<tr><td style="font-family:var(--mono);text-align:center"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+idc.fg+';vertical-align:middle"></span> '+(i+1)+'</td>'+
+    '<td><input type="text" data-sec="staff" data-i="'+i+'" data-f="name" value="'+esc(s.name)+'"></td>'+
+    '<td><input type="text" data-sec="staff" data-i="'+i+'" data-f="role" value="'+esc(s.role)+'"></td>'+
+    '<td style="text-align:center"><input type="checkbox" class="chk" data-sec="staff" data-i="'+i+'" data-f="nights" '+(s.nights?"checked":"")+'></td>'+
+    '<td><input type="number" class="num" min="0" max="320" placeholder="\u2014" data-sec="staff" data-i="'+i+'" data-f="target" value="'+esc(s.target)+'"></td>'+
+    '<td style="text-align:center"><input type="checkbox" class="chk" data-sec="staff" data-i="'+i+'" data-f="joker" '+(s.joker?"checked":"")+'></td>'+
+    '<td><input type="date" data-sec="staff" data-i="'+i+'" data-f="leaveFrom" value="'+esc(s.leaveFrom)+'"></td>'+
+    '<td><input type="date" data-sec="staff" data-i="'+i+'" data-f="leaveTo" value="'+esc(s.leaveTo)+'"></td>'+
+    '<td><button class="btn x" data-del="staff" data-i="'+i+'">\u2715</button></td></tr>';}).join("");
+}
+function renderWin(){
+  document.getElementById("winBody").innerHTML=CONFIG.dayWindows.map(function(w,i){return ''+
+    '<tr><td><input type="text" class="code" maxlength="4" data-sec="dayWindows" data-i="'+i+'" data-f="code" value="'+esc(w.code)+'"></td>'+
+    '<td><input type="time" data-sec="dayWindows" data-i="'+i+'" data-f="start" value="'+esc(w.start)+'"></td>'+
+    '<td><input type="time" data-sec="dayWindows" data-i="'+i+'" data-f="end" value="'+esc(w.end)+'"></td>'+
+    '<td class="hrs">'+hoursOf(w.start,w.end)+'h</td>'+
+    '<td><button class="btn x" data-del="dayWindows" data-i="'+i+'">\u2715</button></td></tr>';}).join("");
+}
+function renderSpec(){
+  document.getElementById("specBody").innerHTML=CONFIG.special.map(function(s,i){return ''+
+    '<tr><td><input type="text" class="code" maxlength="4" data-sec="special" data-i="'+i+'" data-f="code" value="'+esc(s.code)+'"></td>'+
+    '<td><input type="text" data-sec="special" data-i="'+i+'" data-f="label" value="'+esc(s.label)+'"></td>'+
+    '<td><input type="time" data-sec="special" data-i="'+i+'" data-f="start" value="'+esc(s.start)+'"></td>'+
+    '<td><input type="time" data-sec="special" data-i="'+i+'" data-f="end" value="'+esc(s.end)+'"></td>'+
+    '<td class="hrs">'+hoursOf(s.start,s.end)+'h</td>'+
+    '<td><input type="number" class="num" min="0" max="20" data-sec="special" data-i="'+i+'" data-f="count" value="'+s.count+'"></td>'+
+    '<td><button class="btn x" data-del="special" data-i="'+i+'">\u2715</button></td></tr>';}).join("");
+}
+function renderNight(){
+  const n=CONFIG.night;
+  document.getElementById("nightBox").innerHTML=''+
+    '<div class="field"><label>Code</label><input type="text" class="code" maxlength="4" data-sec="night" data-f="code" value="'+esc(n.code)+'" style="width:62px"></div>'+
+    '<div class="field"><label>Start</label><input type="time" data-sec="night" data-f="start" value="'+esc(n.start)+'"></div>'+
+    '<div class="field"><label>End</label><input type="time" data-sec="night" data-f="end" value="'+esc(n.end)+'"></div>'+
+    '<div class="field"><label>Hours</label><div class="hrs" id="nHrs" style="padding-top:8px">'+hoursOf(n.start,n.end)+'h</div></div>'+
+    '<div class="field"><label>People / night</label><input type="number" class="num" min="0" max="10" data-sec="night" data-f="perNight" value="'+n.perNight+'"></div>'+
+    '<div class="field"><label>Max consecutive</label><input type="number" class="num" min="1" max="31" data-sec="night" data-f="maxConsec" value="'+n.maxConsec+'"></div>'+
+    '<div class="field"><label>Days off before</label><input type="number" class="num" min="0" max="7" data-sec="night" data-f="offBefore" value="'+n.offBefore+'"></div>'+
+    '<div class="field"><label>Days off after</label><input type="number" class="num" min="0" max="7" data-sec="night" data-f="offAfter" value="'+n.offAfter+'"></div>'+
+    '<div class="field"><label>Run on special day?</label><div style="padding-top:7px"><input type="checkbox" class="chk" data-sec="night" data-f="onSpecial" '+(n.onSpecial?"checked":"")+'></div></div>';
+}
+function renderConfig(){renderStaff();renderWin();renderSpec();renderNight();}
+
+document.body.addEventListener("input",function(e){
+  const el=e.target;const sec=el.dataset.sec;if(!sec)return;
+  const f=el.dataset.f,i=el.dataset.i!==undefined?+el.dataset.i:null;
+  const v=el.type==="checkbox"?el.checked:el.value;
+  if(sec==="night"){CONFIG.night[f]=v;if(f==="start"||f==="end")document.getElementById("nHrs").textContent=hoursOf(CONFIG.night.start,CONFIG.night.end)+"h";return;}
+  if(i===null)return;
+  CONFIG[sec][i][f]=v;
+  if((sec==="dayWindows"||sec==="special")&&(f==="start"||f==="end")){const c=el.closest("tr").querySelector(".hrs");if(c)c.textContent=hoursOf(CONFIG[sec][i].start,CONFIG[sec][i].end)+"h";}
+});
+document.body.addEventListener("click",function(e){
+  const add=e.target.dataset.add,del=e.target.dataset.del;
+  if(add){
+    if(add==="staff")CONFIG.staff.push({name:"New staff",role:"",nights:true,target:"",joker:false,leaveFrom:"",leaveTo:""});
+    if(add==="win")CONFIG.dayWindows.push({code:String(7+CONFIG.dayWindows.length),start:"07:00",end:"19:00"});
+    if(add==="spec")CONFIG.special.push({code:"S"+(CONFIG.special.length+1),label:"Shift",start:"09:00",end:"18:00",count:1});
+    renderConfig();updateStamp();saveState();
+  }
+  if(del){const i=+e.target.dataset.i;CONFIG[del].splice(i,1);renderConfig();updateStamp();saveState();}
+});
+// ---------- month select + stamp ----------
+function buildMonthSelect(){const sel=document.getElementById("month");sel.innerHTML=MONTHS.map((m,i)=>'<option value="'+i+'">'+m+'</option>').join("");sel.value=6;}
+function updateStamp(){const m=+document.getElementById("month").value,y=+document.getElementById("year").value;document.getElementById("stamp").innerHTML="building<br><b>"+MONTHS[m]+" "+y+"</b> &middot; "+daysInMonth(y,m)+" days &middot; "+CONFIG.staff.length+" staff";}
+
+// ---------- colored Excel via ExcelJS ----------
+const ARGB=h=>"FF"+String(h).replace("#","").toUpperCase();
+function eb(){const s={style:"thin",color:{argb:"FFD9DEE7"}};return{top:s,left:s,right:s,bottom:s};}
+async function downloadXLSX(){
+  if(!STATE){alert("Generate a rota first.");return;}
+  if(typeof ExcelJS==="undefined"){alert("The colour Excel needs the ExcelJS library (internet). You can use Download PDF instead, which is also fully coloured.");return;}
+  const st=STATE,cmap=st._cmap||buildColor(st),dim=st.dim,S=st.staff.length,days=st.days,sum=summarise(st),bd=eb();
+  const wb=new ExcelJS.Workbook();
+  const ws=wb.addWorksheet(MONTHS[st.m].slice(0,3)+" "+st.y,{views:[{state:"frozen",xSplit:2,ySplit:5}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  const first=3,last=2+dim,sumStart=last+1;
+  const sumcols=["Hours","Goal","\u0394","Day","Night","Special","Off","Day-shift mix"];
+  const lastCol=sumStart+sumcols.length-1;
+  ws.mergeCells(1,1,1,lastCol);let t=ws.getCell(1,1);t.value="DUTY ROTA  \u00b7  "+MONTHS[st.m]+" "+st.y;
+  t.font={name:"Arial",size:18,bold:true,color:{argb:"FFFFFFFF"}};t.alignment={vertical:"middle",indent:1};t.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF1F2A44"}};ws.getRow(1).height=32;
+  ws.mergeCells(2,1,2,lastCol);let dd=ws.getCell(2,1);dd.value="Prepared by Ahmed Fetouh        Made for Dr. Christine \u2014 \u201cMJOW Pharmacy Manager\u201d";
+  dd.font={name:"Arial",size:10.5,italic:true,color:{argb:"FFFFFFFF"}};dd.alignment={vertical:"middle",indent:1};dd.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF33415E"}};ws.getRow(2).height=20;
+  ws.mergeCells(3,1,3,lastCol);let cap=ws.getCell(3,1);cap.value="Shift times rotate fairly among staff  \u00b7  minimum "+Math.round(st.minRest/60)+" h rest between consecutive shifts (no late finish before an early start)";
+  cap.font={name:"Arial",size:9,color:{argb:"FF6B7488"}};cap.alignment={vertical:"middle",indent:1};ws.getRow(3).height=16;ws.getRow(4).height=5;
+  const HR=5,hf={name:"Arial",size:9,bold:true,color:{argb:"FF3A4458"}},hfill={type:"pattern",pattern:"solid",fgColor:{argb:"FFEEF1F6"}};
+  [["Staff",1],["Role",2]].forEach(([lab,c])=>{const cell=ws.getCell(HR,c);cell.value=lab;cell.font=hf;cell.fill=hfill;cell.alignment={vertical:"middle",indent:1};cell.border=bd;});
+  days.forEach(x=>{const c=first+x.d-1,cell=ws.getCell(HR,c);cell.value=x.d+"\n"+DOW[x.wd];
+    cell.font={name:"Arial",size:8.5,bold:true,color:{argb:x.special?"FF9A6A12":"FF3A4458"}};
+    cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:x.special?"FFFFF3D6":"FFEEF1F6"}};
+    cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border=bd;});
+  sumcols.forEach((lab,j)=>{const cell=ws.getCell(HR,sumStart+j);cell.value=lab;cell.font=hf;cell.fill=hfill;cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border=bd;});
+  ws.getRow(HR).height=26;
+  st.staff.forEach((s,i)=>{
+    const r=HR+1+i,idc=idColor(i);
+    const nm=ws.getCell(r,1);nm.value=s.name;nm.font={name:"Arial",size:9.5,bold:true,color:{argb:ARGB(idc.fg)}};nm.fill={type:"pattern",pattern:"solid",fgColor:{argb:ARGB(idc.bg)}};nm.alignment={vertical:"middle",indent:1};nm.border=bd;
+    const rl=ws.getCell(r,2);rl.value=s.role||"";rl.font={name:"Arial",size:8.5,color:{argb:"FF6B7488"}};rl.alignment={vertical:"middle",indent:1};rl.border=bd;
+    days.forEach(x=>{const c=first+x.d-1,code=st.sched[i][x.d-1],cell=ws.getCell(r,c);cell.alignment={vertical:"middle",horizontal:"center"};cell.border=bd;
+      if(code==="OFF"){cell.value="\u00b7";cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:ARGB(OFFC.bg)}};cell.font={name:"Arial",size:10,color:{argb:ARGB(OFFC.fg)}};}
+      else if(code==="LV"||code==="JK"){cell.value="LV";cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:ARGB(LVC.bg)}};cell.font={name:"Arial",size:8.5,bold:true,color:{argb:ARGB(LVC.fg)}};}
+      else{const col=colorOf(st,cmap,code);cell.value=code;cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:ARGB(col.bg)}};cell.font={name:"Arial",size:8.5,bold:true,color:{argb:ARGB(col.fg)}};}});
+    const rr=sum[i],dl=rr.hours-rr.target;
+    const mix=st.winCodes.map(c=>rr.mix[c]?c+"\u00d7"+rr.mix[c]:null).filter(Boolean).join("  ");
+    const vals=[rr.hours,rr.target,dl,rr.day,(rr.nights?rr.night:0),rr.spc,rr.off,mix];
+    vals.forEach((v,j)=>{const cell=ws.getCell(r,sumStart+j);cell.value=v;cell.border=bd;cell.alignment={vertical:"middle",horizontal:j===7?"left":"center",indent:j===7?1:0};cell.font={name:"Arial",size:j<7?9:8.5,color:{argb:"FF2A3346"}};});
+    const dc=ws.getCell(r,sumStart+2);dc.value=(dl>0?"+":"")+dl;dc.font={name:"Arial",size:9,bold:true,color:{argb:Math.abs(dl)<=9?"FF357A2A":"FFC2362F"}};
+    ws.getRow(r).height=19;
+  });
+  const cover=HR+S+1,duty=HR+S+2;
+  ws.mergeCells(cover,1,cover,2);ws.getCell(cover,1).value="Night cover";ws.getCell(cover,1).font={name:"Arial",size:8.5,bold:true,color:{argb:"FF3A4458"}};
+  ws.mergeCells(duty,1,duty,2);ws.getCell(duty,1).value="On day duty";ws.getCell(duty,1).font={name:"Arial",size:8.5,bold:true,color:{argb:"FF3A4458"}};
+  days.forEach(x=>{const c=first+x.d-1,need=(!x.special||CONFIG.night.onSpecial)?st.perNight:0,who=st.nightWho[x.d-1];
+    let txt="\u2014",bad=false;if(need>0){if(who.length>=need){txt=st.perNight===1?initials(st.staff[who[0]].name):String(who.length);}else{txt="NX";bad=true;}}
+    const c1=ws.getCell(cover,c);c1.value=txt;c1.alignment={horizontal:"center"};c1.border=bd;c1.fill={type:"pattern",pattern:"solid",fgColor:{argb:bad?ARGB(NXC.bg):ARGB(NIGHT.bg)}};c1.font={name:"Arial",size:8,bold:true,color:{argb:bad?ARGB(NXC.fg):ARGB(NIGHT.fg)}};
+    let cnt=0;if(!x.special)for(let i=0;i<S;i++)if(st.winCodes.indexOf(st.sched[i][x.d-1])>=0)cnt++;
+    const c2=ws.getCell(duty,c);c2.value=x.special?"\u2013":cnt;c2.alignment={horizontal:"center"};c2.border=bd;c2.font={name:"Arial",size:8,bold:true,color:{argb:"FF3A4458"}};c2.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF7F9FC"}};});
+  let lr=duty+2;ws.getCell(lr,1).value="Shift key  (each rotating timing has its own colour; names are colour-coded per person)";ws.getCell(lr,1).font={name:"Arial",size:9.5,bold:true,color:{argb:"FF1F2A44"}};lr++;
+  const entries=[];
+  st.winCodes.forEach((c,j)=>entries.push([c,CONFIG.dayWindows[j].start+"\u2013"+CONFIG.dayWindows[j].end,st.meta[c].h,"Day shift (rotates)"]));
+  entries.push([st.ncode,CONFIG.night.start+"\u2013"+CONFIG.night.end,st.nhrs,"Night"]);
+  st.specCodes.forEach((c,j)=>entries.push([c,CONFIG.special[j].start+"\u2013"+CONFIG.special[j].end,st.meta[c].h,"Special day"]));
+  entries.forEach((en,k)=>{const r=lr+k,col=cmap[en[0]]||OFFC;
+    const cc=ws.getCell(r,1);cc.value=en[0];cc.fill={type:"pattern",pattern:"solid",fgColor:{argb:ARGB(col.bg)}};cc.font={name:"Arial",size:9,bold:true,color:{argb:ARGB(col.fg)}};cc.alignment={horizontal:"center"};cc.border=bd;
+    const tc=ws.getCell(r,2);tc.value=en[1];tc.font={name:"Arial",size:9,color:{argb:"FF2A3346"}};tc.alignment={horizontal:"left",indent:1};tc.border=bd;
+    const hc=ws.getCell(r,3);hc.value=en[2]+"h";hc.font={name:"Arial",size:9,color:{argb:"FF2A3346"}};hc.alignment={horizontal:"center"};hc.border=bd;
+    const kc=ws.getCell(r,4);kc.value=en[3];kc.font={name:"Arial",size:8.5,color:{argb:"FF6B7488"}};kc.alignment={horizontal:"left",indent:1};});
+  let r2=lr+entries.length;
+  [["\u00b7",OFFC,"Off / rest"],["LV",LVC,"Leave / Joker"],["NX",NXC,"Uncovered \u2014 fix manually"]].forEach(en=>{
+    const cc=ws.getCell(r2,1);cc.value=en[0];cc.fill={type:"pattern",pattern:"solid",fgColor:{argb:ARGB(en[1].bg)}};cc.font={name:"Arial",size:9,bold:true,color:{argb:ARGB(en[1].fg)}};cc.alignment={horizontal:"center"};cc.border=bd;
+    ws.mergeCells(r2,2,r2,4);const tc=ws.getCell(r2,2);tc.value=en[2];tc.font={name:"Arial",size:9,color:{argb:"FF2A3346"}};tc.alignment={horizontal:"left",indent:1};r2++;});
+  r2++;ws.mergeCells(r2,1,r2,lastCol);const fc=ws.getCell(r2,1);
+  fc.value="Generated with the Duty Rota Generator  \u00b7  Prepared by Ahmed Fetouh  \u00b7  Made for Dr. Christine \u2014 MJOW Pharmacy Manager";
+  fc.font={name:"Arial",size:8.5,italic:true,color:{argb:"FF8A93A4"}};fc.alignment={horizontal:"left",indent:1};
+  ws.getColumn(1).width=16;ws.getColumn(2).width=12;
+  for(let c=first;c<=last;c++)ws.getColumn(c).width=4.6;
+  for(let j=0;j<sumcols.length;j++)ws.getColumn(sumStart+j).width=j===7?22:7.4;
+  const buf=await wb.xlsx.writeBuffer();
+  const blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Duty_Rota_"+MONTHS[st.m]+"_"+st.y+".xlsx";a.click();URL.revokeObjectURL(a.href);
+}
+
+// ---------- CSV ----------
+function downloadCSV(){
+  if(!STATE){alert("Generate a rota first.");return;}
+  const st=STATE,sum=summarise(st),rows=[];
+  rows.push(["Duty Rota \u2014 "+MONTHS[st.m]+" "+st.y]);
+  rows.push(["Prepared by Ahmed Fetouh","Made for Dr. Christine \u2014 MJOW Pharmacy Manager"]);rows.push([]);
+  const hdr=["Staff","Role"];st.days.forEach(x=>hdr.push(x.d+" "+DOW[x.wd]));
+  ["Hours","Goal","Delta","Day","Night","Special","Off","Mix"].forEach(h=>hdr.push(h));rows.push(hdr);
+  st.staff.forEach((s,i)=>{const r=[s.name,s.role];st.sched[i].forEach(c=>r.push(c==="JK"?"LV":(c==="OFF"?"":c)));const u=sum[i];
+    const mix=st.winCodes.map(c=>u.mix[c]?c+"x"+u.mix[c]:null).filter(Boolean).join(" ");
+    r.push(u.hours,u.target,u.hours-u.target,u.day,(u.nights?u.night:0),u.spc,u.off,mix);rows.push(r);});
+  rows.push([]);rows.push(["Shift key"]);
+  st.winCodes.forEach((c,j)=>rows.push([c,CONFIG.dayWindows[j].start+"-"+CONFIG.dayWindows[j].end,st.meta[c].h+"h","rotating day"]));
+  rows.push([st.ncode,CONFIG.night.start+"-"+CONFIG.night.end,st.nhrs+"h","night"]);
+  st.specCodes.forEach((c,j)=>rows.push([c,CONFIG.special[j].start+"-"+CONFIG.special[j].end,st.meta[c].h+"h","special"]));
+  const csv=rows.map(r=>r.map(c=>{const s=String(c==null?"":c);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}).join(",")).join("\n");
+  const b=new Blob([csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="Duty_Rota_"+MONTHS[st.m]+"_"+st.y+".csv";a.click();URL.revokeObjectURL(a.href);
+}
+
+// ---------- generate + wireup ----------
+let currentSeed=0;
+function generate(mode){
+  if(!CONFIG.staff.length){showEmptyState();return;}
+  const m=+document.getElementById("month").value,y=+document.getElementById("year").value;
+  const target=parseInt(document.getElementById("target").value)||195;
+  const specialDow=parseInt(document.getElementById("specialDow").value);
+  const minDay=parseInt(document.getElementById("minDay").value)||0;
+  const minRest=parseFloat(document.getElementById("minRest").value)||0;
+  CONFIG.maxConsecDays=Math.max(1,parseInt(document.getElementById("maxRun").value)||4);
+  if(mode==="shuffle")currentSeed++; else currentSeed=0;
+  const st=buildRota(CONFIG,y,m,target,specialDow,minDay,minRest,currentSeed);
+  render(st);
+  saveState();
+  document.getElementById("rotaCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+document.getElementById("genBtn").addEventListener("click",()=>generate("new"));
+document.getElementById("shuffleBtn").addEventListener("click",()=>generate("shuffle"));
+document.getElementById("xlsxBtn").addEventListener("click",downloadXLSX);
+document.getElementById("pdfBtn").addEventListener("click",()=>window.print());
+document.getElementById("csvBtn").addEventListener("click",downloadCSV);
+document.getElementById("exampleBtn").addEventListener("click",()=>{CONFIG=exampleConfig();renderConfig();updateStamp();saveState();generate("new");});
+document.getElementById("resetBtn").addEventListener("click",()=>{if(confirm("Clear all staff, shift windows and rules on this device and start blank?")){CONFIG=defaultConfig();document.getElementById("maxRun").value=4;document.getElementById("minRest").value=11;document.getElementById("target").value=195;document.getElementById("minDay").value=0;document.getElementById("specialDow").value="5";renderConfig();updateStamp();saveState();showEmptyState();}});
+document.getElementById("month").addEventListener("change",()=>{updateStamp();saveState();});
+document.getElementById("year").addEventListener("input",()=>{updateStamp();saveState();});
+// autosave any settings change (controls + config inputs)
+document.body.addEventListener("input",()=>saveState());
+
+// load saved data for this device, else start blank
+buildMonthSelect();
+const _saved=loadState();
+if(_saved&&_saved.config&&Array.isArray(_saved.config.staff)){CONFIG=_saved.config;applyControls(_saved.controls);}
+renderConfig();updateStamp();
+if(CONFIG.staff.length)generate("new"); else showEmptyState();
+// register service worker (enables install + offline when hosted over https)
+if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("./service-worker.js").catch(()=>{});});}
+</script>
+</body>
+</html>
